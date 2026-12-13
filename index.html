@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Royalura Resultater – Jaktprøveresultater 2024–2026</title>
+  <meta name="description" content="Søkbar og mobilvennlig resultatportal for jaktprøver for stående fuglehunder (2024–2026). Prototyp for Royalura.com." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23215442'/%3E%3Cpath d='M5 24l7-12 6 7 4.5-7L27 24H5z' fill='none' stroke='%23f7f6f2' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='22.5' cy='9.5' r='2' fill='%23f7f6f2'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 19l5.5-9.5L13 15l3.5-5.5L21 19H3z"/>
+              <circle cx="17.5" cy="6.5" r="1.5"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title-row">
+              <h1>Royalura Resultater</h1>
+              <span class="badge">Prototyp · 2024–2026</span>
+            </div>
+            <p class="brand-subtitle">Jaktprøveresultater for stående fuglehunder i Norge</p>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <div class="header-stats tabular">
+            <div class="header-stat">
+              <strong id="hdr-prizes">–</strong>
+              <span>premier (2024–26)</span>
+            </div>
+            <div class="v-divider"></div>
+            <div class="header-stat">
+              <strong id="hdr-trials">–</strong>
+              <span>prøver</span>
+            </div>
+            <div class="v-divider"></div>
+            <div class="header-stat">
+              <strong id="hdr-dogs">–</strong>
+              <span>unike hunder</span>
+            </div>
+          </div>
+          <button id="theme-toggle-btn" class="theme-toggle" type="button" aria-label="Bytt mellom lyst og mørkt tema" title="Bytt tema">
+            <svg id="icon-sun" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+            <svg id="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <nav class="tabs" role="tablist" aria-label="Hovedmeny">
+        <button id="tab-results" class="tab-btn" role="tab" aria-selected="true" data-tab="results" type="button">Resultater &amp; søk</button>
+        <button id="tab-stats" class="tab-btn" role="tab" aria-selected="false" data-tab="stats" type="button">Prøvestatistikk</button>
+        <button id="tab-submit" class="tab-btn" role="tab" aria-selected="false" data-tab="submit" type="button">Meld inn resultat</button>
+        <button id="tab-admin" class="tab-btn" role="tab" aria-selected="false" data-tab="admin" type="button">
+          <span>Admin &amp; import</span>
+          <span id="admin-queue-badge" class="tab-badge tabular">2</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="site-main">
+    <div class="container">
+      <div id="loading-state" class="card loading-box">
+        Laster jaktprøveresultater (2024–2026)…
+      </div>
+
+      <!-- ==================== TAB 1: RESULTS & SEARCH ==================== -->
+      <section id="panel-results" class="stack hidden">
+        <div class="card card-pad stack" style="gap: 12px;">
+          <div class="search-row">
+            <div class="search-box">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+              </svg>
+              <input id="search-input" type="search" autocomplete="off"
+                placeholder="Søk på hundenavn, reg.nr, far/mor, prøve eller rase på tvers av 2024–2026…" />
+            </div>
+            <div class="search-actions">
+              <button id="toggle-filters-btn" type="button" class="btn btn-sm mobile-filter-btn">
+                Filtre <span id="active-filter-count"></span>
+              </button>
+              <div class="segmented" role="group" aria-label="Visningsmodus">
+                <button id="view-trials-btn" type="button" class="active">Prøvevisning</button>
+                <button id="view-table-btn" type="button">Tabell</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="filter-controls" class="filter-grid hidden">
+            <div>
+              <label for="filter-year" class="field-label">År</label>
+              <select id="filter-year">
+                <option value="">Alle år (2024–26)</option>
+                <option value="2026">2026</option>
+                <option value="2025">2025</option>
+                <option value="2024">2024</option>
+              </select>
+            </div>
+            <div>
+              <label for="filter-gren" class="field-label">Gren / sesong</label>
+              <select id="filter-gren">
+                <option value="">Alle grener</option>
+                <option value="Høyfjell vinter">Høyfjell vinter</option>
+                <option value="Høyfjell høst">Høyfjell høst</option>
+                <option value="Skog">Skog</option>
+                <option value="Lavland">Lavland</option>
+              </select>
+            </div>
+            <div>
+              <label for="filter-breed" class="field-label">Rase</label>
+              <select id="filter-breed">
+                <option value="">Alle raser</option>
+              </select>
+            </div>
+            <div>
+              <label for="filter-class" class="field-label">Klasse / premie</label>
+              <select id="filter-class">
+                <option value="">Alle premier</option>
+                <option value="VK">Vinnerklasse (VK)</option>
+                <option value="AK">Åpen klasse (AK)</option>
+                <option value="UK">Unghundklasse (UK)</option>
+                <option value="1PREMIE">Kun 1. premier</option>
+                <option value="CK_CACIT">CK / CACIT</option>
+              </select>
+            </div>
+            <div>
+              <label class="checkbox-row">
+                <input id="filter-include-owner" type="checkbox" checked />
+                <span>Inkluder eier/fører</span>
+                <span class="help-dot" title="Personvernvalg (GDPR): Kan deaktiveres dersom søk skal begrenses til hund, reg.nr, foreldre og prøve.">?</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="toolbar-footer">
+            <div class="chips">
+              <span class="text-muted">Prøv søk:</span>
+              <button type="button" data-q="Royaluras" class="chip-btn quick-q">Royaluras</button>
+              <button type="button" data-q="Skogbannets Toko" class="chip-btn quick-q">Skogbannets Toko</button>
+              <button type="button" data-q="Cacit" class="chip-btn quick-q">CACIT</button>
+              <button type="button" data-q="NO40682/18" class="chip-btn quick-q mono">NO40682/18</button>
+              <button type="button" data-q="Kongsvold" class="chip-btn quick-q">Kongsvold</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;margin-left:auto;">
+              <span id="results-summary" class="text-muted tabular"></span>
+              <button id="reset-filters-btn" type="button" class="btn-link hidden" style="font-size:12px;">Nullstill</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="results-container" class="stack"></div>
+
+        <div id="load-more-wrap" class="hidden" style="text-align:center;padding-top:4px;">
+          <button id="load-more-btn" type="button" class="btn btn-sm">Vis flere resultater</button>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: STATISTICS ==================== -->
+      <section id="panel-stats" class="stack-lg hidden">
+        <div class="section-heading">
+          <div>
+            <h2>Automatisk prøvestatistikk</h2>
+            <p>Beregnes direkte fra resultatdatabasen – erstatter manuell <code>Statistikk.htm</code> og årlige rase-PDF-er.</p>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <select id="stats-year-filter" style="width:auto;min-width:140px;">
+              <option value="">Alle år (2024–26)</option>
+              <option value="2026" selected>2026</option>
+              <option value="2025">2025</option>
+              <option value="2024">2024</option>
+            </select>
+            <select id="stats-gren-filter" style="width:auto;min-width:150px;">
+              <option value="">Alle grener</option>
+              <option value="Høyfjell vinter">Høyfjell vinter</option>
+              <option value="Høyfjell høst">Høyfjell høst</option>
+              <option value="Skog">Skog</option>
+              <option value="Lavland">Lavland</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="stats-kpis" class="kpi-grid"></div>
+
+        <!-- Year-over-Year summary -->
+        <div class="card card-overflow">
+          <div class="card-header">
+            <div>
+              <h3>Utvikling per årgang (2024–2026)</h3>
+              <p>Sammenligning av prøver og premier på tvers av år for valgt gren.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>År</th>
+                  <th class="text-right">Prøver</th>
+                  <th class="text-right">Unike hunder</th>
+                  <th class="text-right">UK</th>
+                  <th class="text-right">AK</th>
+                  <th class="text-right">VK</th>
+                  <th class="text-right">Totalt premier</th>
+                </tr>
+              </thead>
+              <tbody id="stats-yoy-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Breed Breakdown -->
+        <div class="card card-overflow">
+          <div class="card-header">
+            <div>
+              <h3>Premiefordeling per rase</h3>
+              <p>Klikk på en rase for å gå rett til resultatlisten filtrert på denne rasen.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <select id="export-breed-select" style="width:auto;font-size:12px;padding:5px 9px;">
+                <option value="ES">Engelsk setter (ES)</option>
+                <option value="IS">Irsk setter (IS)</option>
+                <option value="P">Pointer (P)</option>
+                <option value="GS">Gordon setter (GS)</option>
+                <option value="B">Breton (B)</option>
+                <option value="KV">Korthåret vorsteh (KV)</option>
+                <option value="SV">Strihåret vorsteh (SV)</option>
+                <option value="">Alle raser</option>
+              </select>
+              <button id="export-csv-btn" type="button" class="btn btn-primary btn-sm">Last ned CSV</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Rase</th>
+                  <th class="text-right">UK</th>
+                  <th class="text-right">AK</th>
+                  <th class="text-right">VK</th>
+                  <th class="text-right">Totalt</th>
+                  <th style="width:180px;">Andel</th>
+                </tr>
+              </thead>
+              <tbody id="stats-breed-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Top Dogs & Top Breeders -->
+        <div class="two-col">
+          <div class="card card-overflow">
+            <div class="card-header">
+              <div>
+                <h3>Mest premierte hunder</h3>
+                <p>Klikk på en hund for å se meritter og avkom over hele 2024–2026.</p>
+              </div>
+            </div>
+            <div id="stats-top-dogs"></div>
+          </div>
+
+          <div class="card card-overflow">
+            <div class="card-header">
+              <div>
+                <h3>Mestvinnende avlshunder</h3>
+                <p>Rangert etter antall unike premierte avkom.</p>
+              </div>
+              <div class="segmented" role="group" aria-label="Velg far eller mor">
+                <button id="breed-role-sire" type="button" class="active">Fedre</button>
+                <button id="breed-role-dam" type="button">Mødre</button>
+              </div>
+            </div>
+            <div id="stats-top-breeders"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: SUBMIT RESULT ==================== -->
+      <section id="panel-submit" class="hidden" style="max-width:780px;margin:0 auto;">
+        <div class="card card-pad stack">
+          <div>
+            <h2 style="margin:0;font-size:16px;">Meld inn jaktprøveresultat</h2>
+            <p class="text-muted" style="margin:4px 0 0;font-size:12.5px;">
+              Erstatter fritekst på e-post. Søk på <strong>reg.nr</strong> eller <strong>hundenavn</strong> i hele 2024–2026-registeret for å autofylle stamtavlen automatisk.
+            </p>
+          </div>
+
+          <form id="submit-form" class="stack" style="gap:14px;">
+            <div class="form-grid-3">
+              <div style="grid-column: span 2;">
+                <label for="sub-trial" class="field-label">Prøve *</label>
+                <select id="sub-trial" required></select>
+              </div>
+              <div>
+                <label for="sub-prize" class="field-label">Premiegrad *</label>
+                <select id="sub-prize" required>
+                  <option value="1.UK">1.UK</option>
+                  <option value="2.UK">2.UK</option>
+                  <option value="3.UK">3.UK</option>
+                  <option value="1.AK" selected>1.AK</option>
+                  <option value="2.AK">2.AK</option>
+                  <option value="3.AK">3.AK</option>
+                  <option value="1.VK kval">1.VK kval</option>
+                  <option value="1.VK m/CK kval">1.VK m/CK kval</option>
+                  <option value="2.VK kval">2.VK kval</option>
+                  <option value="3.VK kval">3.VK kval</option>
+                  <option value="1.VK finale">1.VK finale</option>
+                  <option value="1.VK m/CK finale">1.VK m/CK finale</option>
+                  <option value="1.VK m/Cacit finale">1.VK m/Cacit finale</option>
+                  <option value="2.VK finale">2.VK finale</option>
+                  <option value="3.VK finale">3.VK finale</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="lookup-box stack" style="gap:8px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;">
+                <label for="sub-lookup" style="font-weight:600;">Slå opp hund i registeret (autofyll)</label>
+                <span class="text-muted">Test f.eks. <button type="button" id="demo-autofill-btn" class="btn-link mono">NO40682/18</button></span>
+              </div>
+              <div style="position:relative;">
+                <input id="sub-lookup" type="text" autocomplete="off"
+                  placeholder="Skriv reg.nr eller hundenavn (f.eks. Tonic, Obama, NO42481/25)…" />
+                <div id="sub-lookup-results" class="lookup-dropdown hidden"></div>
+              </div>
+            </div>
+
+            <div class="form-grid-3">
+              <div>
+                <label for="sub-breed" class="field-label">Rase *</label>
+                <select id="sub-breed" required>
+                  <option value="ES">ES – Engelsk setter</option>
+                  <option value="IS">IS – Irsk setter</option>
+                  <option value="P">P – Pointer</option>
+                  <option value="GS">GS – Gordon setter</option>
+                  <option value="B">B – Breton</option>
+                  <option value="KV">KV – Korthåret vorsteh</option>
+                  <option value="SV">SV – Strihåret vorsteh</option>
+                  <option value="KLM">KLM – Kleiner Münsterländer</option>
+                  <option value="LV">LV – Langhåret vorsteh</option>
+                  <option value="GML">GML – Grosser Münsterländer</option>
+                  <option value="ISRH">ISRH – Irsk rød og hvit setter</option>
+                </select>
+              </div>
+              <div>
+                <label for="sub-dog" class="field-label">Hundens navn *</label>
+                <input id="sub-dog" type="text" required placeholder="F.eks. Royaluras P-Tonic Island" />
+              </div>
+              <div>
+                <label for="sub-reg" class="field-label">Reg.nr *</label>
+                <input id="sub-reg" type="text" required placeholder="NO40682/18" class="mono" />
+                <p id="sub-reg-hint" class="hidden" style="font-size:12px;margin:4px 0 0;"></p>
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div>
+                <label for="sub-sire" class="field-label">Far</label>
+                <input id="sub-sire" type="text" placeholder="F.eks. Rotåa's Topper" />
+              </div>
+              <div>
+                <label for="sub-dam" class="field-label">Mor</label>
+                <input id="sub-dam" type="text" placeholder="F.eks. Royaluras O-Pippa" />
+              </div>
+            </div>
+
+            <div>
+              <label for="sub-owner" class="field-label">Eier / fører *</label>
+              <input id="sub-owner" type="text" required placeholder="F.eks. Roy Allan Skaret" />
+            </div>
+
+            <div class="toolbar-footer" style="margin-top:0;">
+              <span class="text-muted">Innsendingen legges i redaktørens godkjenningskø før publisering.</span>
+              <button type="submit" class="btn btn-primary">Send til godkjenning</button>
+            </div>
+          </form>
+
+          <div id="sub-feedback" class="hidden badge badge-success" style="padding:10px 14px;justify-content:space-between;white-space:normal;gap:10px;">
+            <span id="sub-feedback-text"></span>
+            <button type="button" id="go-admin-btn" class="btn-link" style="color:inherit;font-weight:600;text-decoration:underline;">Åpne godkjenningskø →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: ADMIN & IMPORT ==================== -->
+      <section id="panel-admin" class="stack-lg hidden">
+        <div class="section-heading">
+          <div>
+            <h2>Redaktørverktøy – spar timer hver prøvehelg</h2>
+            <p>Demonstrerer hvordan mottak, e-postimport og datakvalitet kan forenkles uten FrontPage eller manuell opptelling.</p>
+          </div>
+        </div>
+
+        <!-- Approval Queue -->
+        <div class="card card-overflow">
+          <div class="card-header">
+            <div>
+              <h3>Godkjenningskø</h3>
+              <p>Godkjente resultater legges rett inn i resultatlisten og oppdaterer statistikken umiddelbart.</p>
+            </div>
+            <button id="approve-all-btn" type="button" class="btn btn-primary btn-sm">Godkjenn alle</button>
+          </div>
+          <div id="admin-queue-list"></div>
+        </div>
+
+        <!-- Email / Text Importer -->
+        <div class="card card-pad stack" style="gap:12px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+            <div>
+              <h3 style="margin:0;font-size:14px;">Lim inn resultatliste fra e-post / Excel</h3>
+              <p class="text-muted" style="margin:2px 0 0;font-size:12px;">Tolker råtekst automatisk, fyller inn manglende foreldre fra 2024–2026-registeret og advarer om tastefeil i reg.nr.</p>
+            </div>
+            <button id="fill-sample-email-btn" type="button" class="btn btn-sm">Fyll inn eksempel-e-post</button>
+          </div>
+
+          <div style="max-width:480px;">
+            <label for="imp-trial" class="field-label">Knytt til prøve</label>
+            <select id="imp-trial"></select>
+          </div>
+
+          <textarea id="imp-textarea" rows="5" class="mono" style="font-size:12.5px;"
+            placeholder="Lim inn linjer fra arrangør-e-post (f.eks. ES Royaluras P-Tonic Island; NO40682/18; Roy Allan Skaret; 1.VK)…"></textarea>
+
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <button id="parse-email-btn" type="button" class="btn btn-primary btn-sm">Tolk og kontroller rader</button>
+            <button id="commit-import-btn" type="button" class="btn btn-sm badge-success hidden">Publiser tolkede rader</button>
+            <span id="imp-status" class="text-muted" style="font-size:12px;"></span>
+          </div>
+
+          <div id="imp-preview" class="table-wrap hidden" style="border:1px solid var(--border-subtle);border-radius:var(--radius-sm);"></div>
+        </div>
+
+        <!-- Data Quality Audit -->
+        <div class="card card-overflow">
+          <div class="card-header">
+            <div>
+              <h3>Automatisk datakvalitet-sjekk (ekte funn fra 2024–2026)</h3>
+              <p>Eksempler på småfeil og mangler i dagens HTML-filer som fanges opp automatisk i en strukturert løsning.</p>
+            </div>
+            <select id="dq-filter" style="width:auto;min-width:190px;font-size:12px;padding:5px 9px;">
+              <option value="">Alle typer</option>
+            </select>
+          </div>
+          <div id="dq-summary-chips" style="padding:10px 16px;border-bottom:1px solid var(--border-subtle);background:var(--surface-subtle);display:flex;flex-wrap:wrap;gap:6px;font-size:12px;"></div>
+          <div id="dq-list" class="scroll-box"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="sponsor-row">
+          <span style="font-weight:600;color:var(--text);">Samarbeidspartnere:</span>
+          <span class="sponsor-pill">Troll Hundefôr &amp; Utstyr</span>
+          <span class="sponsor-pill">Bladet Fuglehunden</span>
+          <span class="sponsor-pill">Aakervik</span>
+          <span class="sponsor-pill">Nyheim</span>
+        </div>
+        <div>
+          Uavhengig prototyp med offentlige 2024–2026-data fra Royalura.com
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Dog Profile Modal -->
+  <div id="dog-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-dog-title">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div style="min-width:0;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="modal-dog-breed" class="badge"></span>
+            <h2 id="modal-dog-title" style="margin:0;font-size:17px;"></h2>
+          </div>
+          <p id="modal-dog-reg" class="mono text-muted" style="margin:4px 0 0;font-size:12px;"></p>
+        </div>
+        <button id="close-modal-btn" type="button" class="close-btn" aria-label="Lukk">×</button>
+      </div>
+      <div id="modal-dog-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
