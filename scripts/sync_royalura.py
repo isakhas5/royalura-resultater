@@ -115,8 +115,11 @@ def fetch_html(url: str, cache_name: str) -> str:
         cached.write_bytes(raw)
     else:
         raw = cached.read_bytes()
-    # Royalura .htm files use windows-1252 (FrontPage 12.0)
-    return raw.decode("windows-1252", errors="replace")
+    # Detect UTF-8 vs legacy FrontPage windows-1252 cleanly
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("windows-1252", errors="replace")
 
 
 def parse_all():

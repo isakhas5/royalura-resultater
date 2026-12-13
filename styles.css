@@ -261,11 +261,13 @@ code, .mono {
 .tabs {
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: flex-start;
+  gap: 2px;
   overflow-x: auto;
   white-space: nowrap;
   margin-bottom: -1px;
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
 
 .tabs::-webkit-scrollbar {
@@ -276,16 +278,24 @@ code, .mono {
   position: relative;
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 6px;
-  padding: 10px 14px;
+  padding: 10px 10px;
   background: transparent;
   border: 0;
   color: var(--text-muted);
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
   transition: color 140ms ease;
+}
+
+@media (min-width: 640px) {
+  .tab-btn {
+    padding: 10px 14px;
+    font-size: 13.5px;
+  }
 }
 
 .tab-btn:hover {

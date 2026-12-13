@@ -166,8 +166,9 @@ function rebuildIndexes() {
 
 function updateHeaderTotals() {
   const totalPrizes = DATA.results.reduce((acc, r) => acc + splitPrizes(r[7]).length, 0);
+  const trialsWithResults = new Set(DATA.results.map(r => r[0])).size;
   document.getElementById("hdr-prizes").textContent = totalPrizes.toLocaleString("nb-NO");
-  document.getElementById("hdr-trials").textContent = DATA.trials.length.toLocaleString("nb-NO");
+  document.getElementById("hdr-trials").textContent = trialsWithResults.toLocaleString("nb-NO");
   document.getElementById("hdr-dogs").textContent = dogNameIndex.length.toLocaleString("nb-NO");
 
   const badge = document.getElementById("admin-queue-badge");
