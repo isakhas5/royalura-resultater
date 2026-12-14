@@ -112,8 +112,9 @@ function checkRegFormat(reg) {
   const r = (reg || "").trim();
   if (!r) return { ok: false, msg: "Mangler registreringsnummer." };
   if (/^NONO/i.test(r)) return { ok: false, msg: "Dobbel 'NO' oppdaget i reg.nr." };
-  if (/^(NO|SE|DK|FI)[0-9]+[a-z]/i.test(r)) return { ok: false, msg: "Bokstav i talldelen av reg.nr." };
-  if (!/^(NO|SE|DK|FI|N|S|LOE|CLP|LOSH|NHSB|VDH|KC|AKC|LOI|LOF|RRC|REG|EST|LV|LT)[A-Z0-9/\-\.\s]+$/i.test(r)) {
+  const mNordic = r.match(/^(NO|SE|DK|FI)(.+)$/i);
+  if (mNordic && /[a-zA-Z]/.test(mNordic[2])) return { ok: false, msg: "Bokstav i talldelen av reg.nr." };
+  if (!/^(NO|SE|DK|FI|N|S|LOE|CLP|LOSH|NHSB|VDH|KC|AKC|LOI|LOF|RRC|REG|EST|LV|LT|PKR|CMKU|HR|SLR|COR|DPSZ|RKF|UKU|LSVK|BSH|FCI)[A-Z0-9/\-\.\s]+$/i.test(r)) {
     return { ok: false, msg: "Uvanlig reg.nr-format (forventet f.eks. NO40682/18)." };
   }
   return { ok: true, msg: "Gyldig format." };

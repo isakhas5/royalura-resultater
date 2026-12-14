@@ -205,8 +205,8 @@ def parse_all():
                     })
 
                 # Handle NM-lag individuelt shifted columns
-                if "individuelt" in c4.lower() and re.match(r"^(NO|SE|DK|FI)\d+/\d+$", c1, re.I):
-                    reg = c1
+                if re.match(r"^(NO|SE|DK|FI|N|S)\s*\d+/\d{2,4}$", c1, re.I):
+                    reg = c1.replace(" ", "")
                     owner = c2
                     sire, dam = "", ""
                 else:
@@ -217,46 +217,54 @@ def parse_all():
                         sire, dam = [x.strip() for x in c1.split("-", 1)]
                     else:
                         sire = c1
-                    reg = c2
-                    owner = c3
+                    if re.match(r"^\d+\s*poeng$", c3, re.I) and not re.search(r"\d", c2):
+                        reg = ""
+                        owner = c2
+                    else:
+                        reg = c2
+                        owner = c3
 
-                if not reg:
+                reg_clean = reg.strip()
+                m_nordic = re.match(r"^(NO|SE|DK|FI)(.+)$", reg_clean, re.I)
+
+                if not reg_clean:
+                    if "individuelt" not in c4.lower() and "nm-lag" not in current_trial["name"].lower():
+                        quality_issues.append({
+                            "type": "Manglende reg.nr",
+                            "detail": f"{breed} {dog} mangler registreringsnummer",
+                            "trial": current_trial["name"],
+                            "file": f"{season} ({fname})",
+                        })
+                elif re.match(r"^NONO", reg_clean, re.I):
                     quality_issues.append({
-                        "type": "Manglende reg.nr",
-                        "detail": f"{breed} {dog} mangler registreringsnummer",
+                        "type": "Tastefeil i reg.nr",
+                        "detail": f"«{reg_clean}» på {breed} {dog} (dobbel NO)",
                         "trial": current_trial["name"],
                         "file": f"{season} ({fname})",
                     })
-                elif re.match(r"^NONO", reg, re.I):
+                elif m_nordic and re.search(r"[a-zA-Z]", m_nordic.group(2)):
                     quality_issues.append({
                         "type": "Tastefeil i reg.nr",
-                        "detail": f"«{reg}» på {breed} {dog} (dobbel NO)",
-                        "trial": current_trial["name"],
-                        "file": f"{season} ({fname})",
-                    })
-                elif re.search(r"[a-z]", reg) and re.match(r"^(NO|SE|DK|FI)", reg, re.I):
-                    quality_issues.append({
-                        "type": "Tastefeil i reg.nr",
-                        "detail": f"«{reg}» på {breed} {dog} (bokstav i talldel)",
+                        "detail": f"«{reg_clean}» på {breed} {dog} (bokstav i talldel)",
                         "trial": current_trial["name"],
                         "file": f"{season} ({fname})",
                     })
                 elif not re.match(
-                    r"^(NO|SE|DK|FI|N|S|LOE|CLP|LOSH|NHSB|VDH|KC|AKC|LOI|LOF|IS|SHSB|ROI|MET|JR|ZB|RRC|REG|EST|LV|LT|PKR|CMKU|HR|SLR|COR|DPSZ|ZB)[A-Z0-9/\-\.\s]+$",
-                    reg,
+                    r"^(NO|SE|DK|FI|N|S|LOE|CLP|LOSH|NHSB|VDH|KC|AKC|LOI|LOF|IS|SHSB|ROI|MET|JR|ZB|RRC|REG|EST|LV|LT|PKR|CMKU|HR|SLR|COR|DPSZ|RKF|UKU|LSVK|BSH|FCI)[A-Z0-9/\-\.\s]+$",
+                    reg_clean,
                     re.I,
                 ):
                     quality_issues.append({
                         "type": "Uvanlig reg.nr-format",
-                        "detail": f"«{reg}» på {breed} {dog}",
+                        "detail": f"«{reg_clean}» på {breed} {dog}",
                         "trial": current_trial["name"],
                         "file": f"{season} ({fname})",
                     })
 
-                if (not sire or not dam) and "individuelt" not in c4.lower():
+                if (not sire or not dam) and "individuelt" not in c4.lower() and "nm-lag" not in current_trial["name"].lower():
                     quality_issues.append({
                         "type": "Manglende foreldre",
-                        "detail": f"{breed} {dog} ({reg or 'uten reg.nr'}) mangler far/mor",
+                        "detail": f"{breed} {dog} ({reg_clean or 'uten reg.nr'}) mangler far/mor",
                         "trial": current_trial["name"],
                         "file": f"{season} ({fname})",
                     })
@@ -267,7 +275,7 @@ def parse_all():
                     dog,
                     sire,
                     dam,
-                    reg,
+                    reg_clean,
                     owner,
                     c4,
                 ])
@@ -275,32 +283,111 @@ def parse_all():
 
         print(f"{season:14s}: {trial_cnt:3d} prøver, {res_cnt:4d} resultatrader")
 
-    # Cross-year backfill of missing breed/pedigree by reg.nr
-    reg_info = {}
+    # Cross-year backfill of missing breed/pedigree by reg.nr (prefer most common sire/dam per reg.nr)
+    reg_breeds = {}
+    reg_sires = {}
+    reg_dams = {}
     for r in all_results:
         reg = r[5].strip().upper()
         if reg and len(reg) >= 6:
-            if reg not in reg_info:
-                reg_info[reg] = {"breed": r[1], "sire": r[3], "dam": r[4]}
-            else:
-                if not reg_info[reg]["breed"] and r[1]:
-                    reg_info[reg]["breed"] = r[1]
-                if not reg_info[reg]["sire"] and r[3]:
-                    reg_info[reg]["sire"] = r[3]
-                if not reg_info[reg]["dam"] and r[4]:
-                    reg_info[reg]["dam"] = r[4]
+            if r[1]:
+                reg_breeds.setdefault(reg, Counter())[r[1]] += 1
+            if r[3]:
+                reg_sires.setdefault(reg, Counter())[r[3]] += 1
+            if r[4]:
+                reg_dams.setdefault(reg, Counter())[r[4]] += 1
 
     backfilled = 0
     for r in all_results:
         reg = r[5].strip().upper()
-        if reg in reg_info:
-            if not r[1] and reg_info[reg]["breed"]:
-                r[1] = reg_info[reg]["breed"]
-                backfilled += 1
-            if (not r[3] or not r[4]) and reg_info[reg]["sire"] and reg_info[reg]["dam"]:
-                r[3] = reg_info[reg]["sire"]
-                r[4] = reg_info[reg]["dam"]
-                backfilled += 1
+        if not reg or len(reg) < 6:
+            continue
+        if not r[1] and reg in reg_breeds:
+            r[1] = reg_breeds[reg].most_common(1)[0][0]
+            backfilled += 1
+        if not r[3] and reg in reg_sires:
+            r[3] = reg_sires[reg].most_common(1)[0][0]
+            backfilled += 1
+        if not r[4] and reg in reg_dams:
+            r[4] = reg_dams[reg].most_common(1)[0][0]
+            backfilled += 1
+
+    # Safe 1-character typo canonicalization for parent names within the same breed
+    def norm_key(s: str) -> str:
+        return re.sub(r"\s+", " ", s.lower().replace("'", "").replace("`", "")).strip()
+
+    def is_edit_dist_1(a: str, b: str) -> bool:
+        if a == b:
+            return False
+        la, lb = len(a), len(b)
+        if abs(la - lb) > 1:
+            return False
+        if la == lb:
+            diffs = sum(1 for x, y in zip(a, b) if x != y)
+            return diffs == 1
+        # Ensure a is shorter
+        if la > lb:
+            a, b = b, a
+            la, lb = lb, la
+        i = j = diffs = 0
+        while i < la and j < lb:
+            if a[i] == b[j]:
+                i += 1
+                j += 1
+            else:
+                diffs += 1
+                if diffs > 1:
+                    return False
+                j += 1
+        return True
+
+    # Build frequency table of canonical names per breed (from both dog names and parent names)
+    name_counts = {}   # (breed, norm_key) -> Counter of display spellings
+    registered_dogs = set()  # (breed, norm_key)
+    for r in all_results:
+        b = r[1]
+        if r[2]:
+            nk = norm_key(r[2])
+            name_counts.setdefault((b, nk), Counter())[r[2]] += 2
+            registered_dogs.add((b, nk))
+        for p_idx in (3, 4):
+            if r[p_idx]:
+                nk = norm_key(r[p_idx])
+                name_counts.setdefault((b, nk), Counter())[r[p_idx]] += 1
+
+    totals_by_breed = {}
+    for (b, nk), cnt in name_counts.items():
+        totals_by_breed.setdefault(b, []).append((nk, sum(cnt.values()), cnt.most_common(1)[0][0]))
+
+    # Map rare 1-char typo variants (len >= 12) to higher-frequency canonical names of same breed
+    parent_remap = {}  # (breed, nk) -> canonical_display
+    for b, items in totals_by_breed.items():
+        items.sort(key=lambda x: -x[1])
+        for i, (nk_rare, cnt_rare, disp_rare) in enumerate(items):
+            if len(nk_rare) < 12 or (b, nk_rare) in registered_dogs:
+                continue
+            for nk_canon, cnt_canon, disp_canon in items:
+                if cnt_canon <= cnt_rare:
+                    break
+                if len(nk_canon) < 12:
+                    continue
+                # Must share first 4 chars to avoid accidental cross-kennel merges
+                if nk_rare[:4] != nk_canon[:4]:
+                    continue
+                if is_edit_dist_1(nk_rare, nk_canon):
+                    parent_remap[(b, nk_rare)] = disp_canon
+                    break
+
+    unified_parents = 0
+    for r in all_results:
+        b = r[1]
+        for p_idx in (3, 4):
+            if r[p_idx]:
+                nk = norm_key(r[p_idx])
+                if (b, nk) in parent_remap:
+                    r[p_idx] = parent_remap[(b, nk)]
+                    unified_parents += 1
+    print(f"Samlet stavemåte-varianter på foreldre (1 bokstav): {unified_parents} rader ({len(parent_remap)} varianter)")
 
     # Detect possible duplicate reg.nr across different dog names
     reg_names = {}
